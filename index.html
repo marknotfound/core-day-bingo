@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Getting to Know Someone Bingo</title>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --spotify-green: #1DB954;
+    --spotify-green-dark: #1aa34a;
+    --spotify-black: #121212;
+    --spotify-dark: #181818;
+    --spotify-card: #ffffff;
+    --spotify-card-checked: #1DB954;
+    --spotify-text: #ffffff;
+    --spotify-text-dark: #191414;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--spotify-black);
+    color: var(--spotify-text);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 16px;
+    max-width: 600px;
+    width: 100%;
+  }
+
+  .header .logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .header .logo svg {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+  }
+
+  .header h1 {
+    font-size: clamp(1.5rem, 5vw, 2.2rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .header .subtitle {
+    color: var(--spotify-green);
+    font-size: clamp(0.85rem, 2.5vw, 1rem);
+    font-weight: 600;
+    margin-top: 4px;
+  }
+
+  .bingo-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: clamp(4px, 1vw, 8px);
+    max-width: 600px;
+    width: 100%;
+  }
+
+  .bingo-cell {
+    aspect-ratio: 1;
+    background: var(--spotify-card);
+    border-radius: clamp(6px, 1.5vw, 12px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: clamp(4px, 1vw, 12px);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.25s ease;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .bingo-cell:hover {
+    transform: scale(1.03);
+    box-shadow: 0 4px 20px rgba(29, 185, 84, 0.3);
+  }
+
+  .bingo-cell:active {
+    transform: scale(0.97);
+  }
+
+  .bingo-cell .icon {
+    font-size: clamp(1.2rem, 3.5vw, 2rem);
+    margin-bottom: clamp(2px, 0.5vw, 6px);
+    line-height: 1;
+  }
+
+  .bingo-cell .label {
+    font-size: clamp(0.45rem, 1.4vw, 0.7rem);
+    font-weight: 600;
+    color: var(--spotify-text-dark);
+    line-height: 1.2;
+    transition: color 0.25s ease;
+  }
+
+  .bingo-cell .signer {
+    position: absolute;
+    bottom: clamp(1px, 0.4vw, 4px);
+    right: clamp(2px, 0.6vw, 6px);
+    font-size: clamp(0.35rem, 1vw, 0.55rem);
+    font-weight: 700;
+    color: rgba(0,0,0,0.3);
+    max-width: 80%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.25s ease;
+  }
+
+  .bingo-cell.checked {
+    background: var(--spotify-card-checked);
+  }
+
+  .bingo-cell.checked .label {
+    color: #fff;
+  }
+
+  .bingo-cell.checked .signer {
+    color: rgba(255,255,255,0.6);
+  }
+
+  .bingo-cell.checked .icon {
+    filter: brightness(0) invert(1);
+  }
+
+  .bingo-cell.free {
+    background: var(--spotify-green);
+    cursor: default;
+  }
+
+  .bingo-cell.free .label {
+    color: #fff;
+    font-size: clamp(0.7rem, 2.2vw, 1.1rem);
+    font-weight: 900;
+    letter-spacing: 0.05em;
+  }
+
+  .bingo-cell.free:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .bingo-cell.bingo-winner {
+    animation: pulse-glow 1s ease-in-out infinite alternate;
+  }
+
+  @keyframes pulse-glow {
+    from { box-shadow: 0 0 8px rgba(29, 185, 84, 0.5); }
+    to   { box-shadow: 0 0 20px rgba(29, 185, 84, 0.9), 0 0 40px rgba(29, 185, 84, 0.4); }
+  }
+
+  .footer {
+    margin-top: 16px;
+    text-align: center;
+    max-width: 600px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .tip {
+    font-size: clamp(0.65rem, 1.8vw, 0.8rem);
+    color: #b3b3b3;
+  }
+
+  .tip strong {
+    color: var(--spotify-green);
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn-reset {
+    background: transparent;
+    border: 1px solid #535353;
+    color: #b3b3b3;
+    font-family: inherit;
+    font-size: clamp(0.65rem, 1.8vw, 0.8rem);
+    font-weight: 600;
+    padding: 6px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .btn-reset:hover {
+    border-color: #fff;
+    color: #fff;
+  }
+
+  .bingo-banner {
+    display: none;
+    background: var(--spotify-green);
+    color: #fff;
+    font-weight: 900;
+    font-size: clamp(1rem, 3vw, 1.4rem);
+    padding: 10px 20px;
+    border-radius: 30px;
+    letter-spacing: 0.08em;
+    animation: pop-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .bingo-banner.visible {
+    display: inline-block;
+  }
+
+  @keyframes pop-in {
+    0%   { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .name-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .name-modal-overlay.visible {
+    display: flex;
+  }
+
+  .name-modal {
+    background: var(--spotify-dark);
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 340px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .name-modal h2 {
+    font-size: 1.1rem;
+    margin-bottom: 4px;
+  }
+
+  .name-modal .cell-label-preview {
+    color: var(--spotify-green);
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+
+  .name-modal input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 2px solid #535353;
+    background: #282828;
+    color: #fff;
+    font-family: inherit;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .name-modal input:focus {
+    border-color: var(--spotify-green);
+  }
+
+  .name-modal .modal-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .name-modal .modal-buttons button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 20px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.2s;
+  }
+
+  .name-modal .modal-buttons button:hover {
+    opacity: 0.85;
+  }
+
+  .name-modal .btn-confirm {
+    background: var(--spotify-green);
+    color: #fff;
+  }
+
+  .name-modal .btn-cancel {
+    background: #535353;
+    color: #fff;
+  }
+
+  .name-modal .btn-uncheck {
+    background: #e74c3c;
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <svg viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="24" fill="#1DB954"/>
+      <path d="M34.8 21.6c-5.7-3.4-15.1-3.7-20.6-2-.9.3-1.8-.2-2.1-1.1-.3-.9.2-1.8 1.1-2.1 6.3-1.9 16.7-1.5 23.3 2.4.8.5 1.1 1.5.6 2.3-.5.8-1.5 1-2.3.5zm-.4 4.9c-.4.7-1.3.9-2 .5-4.8-2.9-12-3.8-17.6-2.1-.8.2-1.6-.2-1.8-1-.2-.8.2-1.6 1-1.8 6.4-1.9 14.4-.9 20 2.4.6.4.8 1.3.4 2zm-2.2 4.7c-.3.5-1 .7-1.6.4-4.1-2.5-9.3-3.1-15.5-1.7-.6.1-1.2-.2-1.4-.8-.1-.6.2-1.2.8-1.4 6.7-1.5 12.5-.9 17.1 1.9.6.4.8 1.1.6 1.6z" fill="white"/>
+    </svg>
+    <h1>Getting to Know<br>Someone Bingo</h1>
+  </div>
+  <div class="subtitle">Find someone who matches the description!</div>
+</div>
+
+<div class="bingo-grid" id="bingoGrid"></div>
+
+<div class="footer">
+  <div class="bingo-banner" id="bingoBanner">BINGO!</div>
+  <div class="tip"><strong>Tip:</strong> You can only sign a square once per person.</div>
+  <div class="controls">
+    <button class="btn-reset" onclick="resetBoard()">Reset Board</button>
+  </div>
+</div>
+
+<div class="name-modal-overlay" id="nameModal">
+  <div class="name-modal">
+    <h2>Who matches this?</h2>
+    <div class="cell-label-preview" id="modalCellLabel"></div>
+    <input type="text" id="nameInput" placeholder="Enter their name..." autocomplete="off" />
+    <div class="modal-buttons" id="modalButtons">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm" onclick="confirmName()">Sign</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CELLS = [
+  { icon: "👥", label: "Was a 1% fan of an artist in 2025 Wrapped" },
+  { icon: "🎤", label: "Went to a live concert in the last year" },
+  { icon: "✨", label: "Has used AI DJ in 2026" },
+  { icon: "🎵", label: "Has over 10 different playlists" },
+  { icon: "🎙️", label: "Plays a podcast episode at least once a week" },
+  { icon: "📖", label: "Finished an audiobook on Spotify in 2026" },
+  { icon: "💚", label: "Shares playlists with friends regularly" },
+  { icon: "🌍", label: "Has moved countries while working at Spotify" },
+  { icon: "💿", label: "Owns a vinyl record" },
+  { icon: "🎤", label: "Will do karaoke at XX" },
+  { icon: "🚗", label: "Listens to music on their daily commute" },
+  { icon: "📱", label: "Has Spotify on multiple devices" },
+  { icon: "⭐", label: "FREE SPACE", free: true },
+  { icon: "👥", label: "Has a collaborative playlist with friends" },
+  { icon: "🎶", label: "Likes a genre outside their comfort zone" },
+  { icon: "🌟", label: "Has an artist they've seen live" },
+  { icon: "💻", label: "Has committed to the data monorepo" },
+  { icon: "🏋️", label: "Uses Spotify when they workout/exercise" },
+  { icon: "🌙", label: "Listens to Spotify to fall asleep" },
+  { icon: "⚡", label: "Picks the aux (aka DJ of the group)" },
+  { icon: "❤️", label: "Follows their favorite artists on Spotify" },
+  { icon: "✈️", label: "Has a go-to travel playlist" },
+  { icon: "🏆", label: "Was Spotify premium before an employee" },
+  { icon: "📊", label: "Checks their listening stats" },
+  { icon: "🔀", label: "Shuffles instead of skipping" },
+];
+
+const STORAGE_KEY = "bingo-state-v1";
+let state = loadState();
+let pendingCellIndex = null;
+let hasCelebrated = false;
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved && Array.isArray(saved.cells) && saved.cells.length === 25) return saved;
+  } catch {}
+  return { cells: CELLS.map((c, i) => ({ checked: !!c.free, signer: c.free ? "" : "" })) };
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function renderGrid() {
+  const grid = document.getElementById("bingoGrid");
+  grid.innerHTML = "";
+  CELLS.forEach((cell, i) => {
+    const div = document.createElement("div");
+    div.className = "bingo-cell" + (state.cells[i].checked ? " checked" : "") + (cell.free ? " free" : "");
+    div.innerHTML = `
+      <span class="icon">${cell.icon}</span>
+      <span class="label">${cell.label}</span>
+      ${state.cells[i].signer ? `<span class="signer">${escapeHtml(state.cells[i].signer)}</span>` : ""}
+    `;
+    if (!cell.free) {
+      div.addEventListener("click", () => onCellClick(i));
+    }
+    grid.appendChild(div);
+  });
+  checkBingo();
+}
+
+function escapeHtml(str) {
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function onCellClick(index) {
+  pendingCellIndex = index;
+  const modal = document.getElementById("nameModal");
+  const label = document.getElementById("modalCellLabel");
+  const input = document.getElementById("nameInput");
+  const buttons = document.getElementById("modalButtons");
+
+  label.textContent = CELLS[index].label;
+
+  if (state.cells[index].checked) {
+    input.value = state.cells[index].signer;
+    input.placeholder = "Update name...";
+    buttons.innerHTML = `
+      <button class="btn-uncheck" onclick="uncheckCell()">Uncheck</button>
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm" onclick="confirmName()">Update</button>
+    `;
+  } else {
+    input.value = "";
+    input.placeholder = "Enter their name...";
+    buttons.innerHTML = `
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm" onclick="confirmName()">Sign</button>
+    `;
+  }
+
+  modal.classList.add("visible");
+  setTimeout(() => input.focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById("nameModal").classList.remove("visible");
+  pendingCellIndex = null;
+}
+
+function confirmName() {
+  const input = document.getElementById("nameInput");
+  const name = input.value.trim();
+  if (!name) { input.focus(); return; }
+  state.cells[pendingCellIndex].checked = true;
+  state.cells[pendingCellIndex].signer = name;
+  saveState();
+  closeModal();
+  renderGrid();
+}
+
+function uncheckCell() {
+  state.cells[pendingCellIndex].checked = false;
+  state.cells[pendingCellIndex].signer = "";
+  saveState();
+  hasCelebrated = false;
+  closeModal();
+  renderGrid();
+}
+
+function resetBoard() {
+  if (!confirm("Reset the entire board? This clears all progress.")) return;
+  state = { cells: CELLS.map((c) => ({ checked: !!c.free, signer: c.free ? "" : "" })) };
+  hasCelebrated = false;
+  saveState();
+  renderGrid();
+}
+
+const WINNING_LINES = (() => {
+  const lines = [];
+  for (let r = 0; r < 5; r++) lines.push([0,1,2,3,4].map(c => r * 5 + c));
+  for (let c = 0; c < 5; c++) lines.push([0,1,2,3,4].map(r => r * 5 + c));
+  lines.push([0,6,12,18,24]);
+  lines.push([4,8,12,16,20]);
+  return lines;
+})();
+
+function checkBingo() {
+  const banner = document.getElementById("bingoBanner");
+  const cells = document.querySelectorAll(".bingo-cell");
+  let foundBingo = false;
+
+  cells.forEach(c => c.classList.remove("bingo-winner"));
+
+  for (const line of WINNING_LINES) {
+    if (line.every(i => state.cells[i].checked)) {
+      foundBingo = true;
+      line.forEach(i => cells[i].classList.add("bingo-winner"));
+    }
+  }
+
+  if (foundBingo) {
+    banner.classList.add("visible");
+    if (!hasCelebrated) {
+      hasCelebrated = true;
+      celebrate();
+    }
+  } else {
+    banner.classList.remove("visible");
+    hasCelebrated = false;
+  }
+}
+
+function celebrate() {
+  const duration = 3000;
+  const end = Date.now() + duration;
+
+  const colors = ["#1DB954", "#ffffff", "#1ed760", "#b3b3b3"];
+
+  (function frame() {
+    confetti({
+      particleCount: 3,
+      angle: 60,
+      spread: 55,
+      origin: { x: 0, y: 0.7 },
+      colors,
+    });
+    confetti({
+      particleCount: 3,
+      angle: 120,
+      spread: 55,
+      origin: { x: 1, y: 0.7 },
+      colors,
+    });
+    if (Date.now() < end) requestAnimationFrame(frame);
+  })();
+
+  setTimeout(() => {
+    confetti({
+      particleCount: 120,
+      spread: 100,
+      origin: { y: 0.6 },
+      colors,
+    });
+  }, 300);
+}
+
+document.getElementById("nameModal").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeModal();
+  if (e.key === "Enter" && document.getElementById("nameModal").classList.contains("visible")) confirmName();
+});
+
+renderGrid();
+</script>
+</body>
+</html>
